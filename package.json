@@ -21,5 +21,8 @@
     "build": "webpack && npm run build:css",
     "build:dev": "webpack --env dev",
     "build:css": "cleancss -o build/ueu_canvas_theme_web.min.css src/css/custom_web.css"
+  },
+  "dependencies": {
+    "bottleneck": "^2.19.5"
   }
 }

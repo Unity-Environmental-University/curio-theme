@@ -1,5 +1,12 @@
 import {TASKS_SCOPE, mergeMarkData, parseStoredValue} from "../toolbox/markableDiscussionStore.js";
 import {createApiFunctions} from "./createApiFunctions.js";
+import Bottleneck from "bottleneck/light.js";
+
+// Bottleneck ships in the bundle, so API preloads never wait on a third-party script download.
+// Other modules (and the builder) still check for the global, so expose it.
+if (typeof globalThis.Bottleneck === 'undefined') {
+    globalThis.Bottleneck = Bottleneck;
+}
 
 export const afterInit = (scaffoldClient) => {
     /** Variables configuration */
@@ -107,40 +114,14 @@ export const afterInit = (scaffoldClient) => {
     scaffoldClient.minimumRateRemaining = null;
     scaffoldClient.maximumRequestCost = null;
 
-    // Shared across calls so concurrent callers never inject a second script.
-    let bottleneckLoadPromise = null;
-
     scaffoldClient.initBottleneck = function () {
-        if (typeof Bottleneck !== 'undefined') {
-            if (!scaffoldClient.limiter) {
-                scaffoldClient.limiter = new Bottleneck({
-                    'maxConcurrent': scaffoldClient.maxConcurrent,
-                    'minTime': scaffoldClient.minTime,
-                });
-            }
-            return Promise.resolve();
-        }
-
-        if (!bottleneckLoadPromise) {
-            bottleneckLoadPromise = new Promise(function (res, rej) {
-                const script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/bottleneck@2/light.min.js';
-                script.onload = function () {
-                    res();
-                };
-                script.onerror = function () {
-                    // allow a later call to retry
-                    bottleneckLoadPromise = null;
-                    script.remove();
-                    rej(new Error('Failed to load Bottleneck from ' + script.src));
-                };
-                document.head.appendChild(script);
+        if (!scaffoldClient.limiter) {
+            scaffoldClient.limiter = new Bottleneck({
+                'maxConcurrent': scaffoldClient.maxConcurrent,
+                'minTime': scaffoldClient.minTime,
             });
         }
-
-        return bottleneckLoadPromise.then(function () {
-            return scaffoldClient.initBottleneck();
-        });
+        return Promise.resolve();
     }
 
     // set up bottleneck for API calls
