@@ -134,19 +134,18 @@ export const afterInit = (scaffoldClient) => {
             let taskMarksUrl = "/api/v1/users/self/custom_data/" + TASKS_SCOPE + "?ns=cbt_discussion_" + scaffoldClient.getCourseID();
             scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(taskMarksUrl, scaffoldClient.courseData.saveTaskMarks));
 
-            // The home page has no module item matching its title, so the filtered
-            // "current module" lookup can never find anything there; skip it.
-            if (!document.querySelector('.cbt-home-cards')) {
-                // Get current module id
-                let currentModuleUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items&search_term=" + scaffoldClient.getPageTitle();
-                scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentModuleUrl, scaffoldClient.courseData.saveCurrentModule));
-            }
-
-            // get all modules and module items information
+            // One /modules request serves everything: the full list, and (off the home page) the current module/item.
             let moduleItemUrl = origin + "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items";
             // Exposed on its own so the home cards can render without waiting on the other preloads.
             scaffoldClient.modulesReady = scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems);
             scaffoldClient.preloadPromises.push(scaffoldClient.modulesReady);
+
+            // The home page has no module item matching its title, so there is nothing to find there.
+            if (!document.querySelector('.cbt-home-cards')) {
+                scaffoldClient.preloadPromises.push(scaffoldClient.modulesReady.then(function () {
+                    return scaffoldClient.courseData.saveCurrentModule(scaffoldClient.courseData.modules);
+                }));
+            }
         }
     }).catch(function (e) {
         console.error('Bottleneck failed to load; API preloads skipped:', e);
