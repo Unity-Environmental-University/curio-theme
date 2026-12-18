@@ -8,7 +8,20 @@ export async function renderHomeCardHtmlAsync(mod, defaultImage = DEFAULT_HOME_T
     return renderHomeCardHtml(mod, imgUrl);
 }
 
-export function renderHomeCardHtml(mod, imgUrl) {
+// Cards at or above this position are likely above the fold: load eagerly at high priority.
+export const EAGER_CARD_COUNT = 2;
+export const CARD_IMG_WIDTH = 600;
+export const CARD_IMG_HEIGHT = 150;
+
+/** Loading hints for the card at `index` (position among all cards). */
+export function cardImgAttrs(index) {
+    const loading = index < EAGER_CARD_COUNT
+        ? 'loading="eager" fetchpriority="high"'
+        : 'loading="lazy" decoding="async"';
+    return `width="${CARD_IMG_WIDTH}" height="${CARD_IMG_HEIGHT}" ${loading}`;
+}
+
+export function renderHomeCardHtml(mod, imgUrl, index = Infinity) {
     const firstItem = mod.items.find(item => item.type !== "SubHeader");
     const name = mod.name ? mod.name : "";
 
@@ -30,7 +43,7 @@ export function renderHomeCardHtml(mod, imgUrl) {
         // Static (already-resolved) image: show it straight away.
         html += `
             <div class="cbt-module-card-img">
-                <img src="${imgUrl}" class="cbt-img-loaded" alt="module card image" />
+                <img src="${imgUrl}" class="cbt-img-loaded" alt="module card image" ${cardImgAttrs(index)} />
             </div>`.trim();
     } else {
         // Image still being looked up: reserve the slot with a skeleton, no placeholder picture.

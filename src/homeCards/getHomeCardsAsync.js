@@ -14,7 +14,7 @@
  * @throws {Error} - If there is an issue with generating or fetching module data (e.g., missing image URL), an error is logged.
  */
 
-import {renderHomeCardHtml} from "./renderHomeCardHtmlAsync.js";
+import {renderHomeCardHtml, EAGER_CARD_COUNT, CARD_IMG_WIDTH, CARD_IMG_HEIGHT} from "./renderHomeCardHtmlAsync.js";
 import {getHometileImageForMod} from "./getHometileImageForMod.js";
 import {filterBadgeClaimModules, filterBadgeEarnModules, sliceModulesOut} from "../toolbox/sliceModulesOut.js";
 import {DEFAULT_BADGE_HOME_TILE, DEFAULT_HOME_TILE} from "../config.js";
@@ -31,7 +31,8 @@ function renderCards(container, modules) {
     const weeklyMods = filterResults.remaining;
     const {claimMods = [], earnMods = []} = filterResults.removed;
 
-    const render = (mods) => mods.map(mod => renderHomeCardHtml(mod, resolvedImages.get(modKey(mod))));
+    const ordered = [...weeklyMods, ...claimMods, ...earnMods];
+    const render = (mods) => mods.map(mod => renderHomeCardHtml(mod, resolvedImages.get(modKey(mod)), ordered.indexOf(mod)));
 
     let html = `<div class="row ueu-weekly-modules">${render(weeklyMods).join('\n')}</div>\n`;
     if (claimMods.length > 0) {
@@ -51,7 +52,8 @@ function renderCards(container, modules) {
 }
 
 function showImage(container, mod, url) {
-    container.querySelectorAll('.cbt-module-card').forEach(card => {
+    const cards = Array.from(container.querySelectorAll('.cbt-module-card'));
+    cards.forEach((card, index) => {
         if (card.dataset.cbtModKey !== String(modKey(mod))) return;
         const slot = card.querySelector('.cbt-module-card-img');
         if (!slot) return;
@@ -59,14 +61,25 @@ function showImage(container, mod, url) {
         if (!img) {
             img = document.createElement('img');
             img.alt = 'module card image';
+            img.width = CARD_IMG_WIDTH;
+            img.height = CARD_IMG_HEIGHT;
+            if (index < EAGER_CARD_COUNT) {
+                img.loading = 'eager';
+                img.fetchPriority = 'high';
+            } else {
+                img.loading = 'lazy';
+                img.decoding = 'async';
+            }
             slot.appendChild(img);
         }
-        img.src = url;
-        // next frame so the opacity transition actually runs
-        requestAnimationFrame(() => {
+        const reveal = () => requestAnimationFrame(() => {
             img.classList.add('cbt-img-loaded');
             slot.classList.remove('cbt-img-pending');
         });
+        img.addEventListener('load', reveal, {once: true});
+        img.addEventListener('error', reveal, {once: true});
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) reveal();
     });
 }
 
@@ -93,12 +106,7 @@ export const getHomeCardsAsync = async function (scaffoldClient, modules) {
                 .then(url => url || fallback)
                 .then(url => {
                     resolvedImages.set(modKey(mod), url);
-                    // Fade in only once the browser has the pixels, so no half-loaded flash.
-                    const pre = new Image();
-                    const show = () => showImage(container, mod, url);
-                    pre.onload = show;
-                    pre.onerror = show;
-                    pre.src = url;
+                    showImage(container, mod, url);
                 });
         });
         return true;
