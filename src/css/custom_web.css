@@ -3,8 +3,9 @@
 @import "https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Two+Tone|Material+Icons+Round|Material+Icons+Sharp";
 
 /* ---- Bootstrap 4.4.1 grid subset (MIT), inlined so it applies on first paint instead of being
-   injected from jsDelivr after load. Kept: .container*, .row, .no-gutters, .col* (sm/md/lg/xl).
-   Dropped: Bootstrap's html/* box-sizing resets, offset-*, order-*, and the d-*/flex-*/spacing utilities.
+   injected from jsDelivr after load. Kept: container, row, no-gutters, and col classes (sm, md, lg, xl).
+   Dropped: Bootstrap's html and universal box-sizing resets, offset and order classes, and the
+   display, flex and spacing utilities.
    Placed before the theme rules below so they override it, as they did when it was a separate stylesheet. ---- */
 .container {
   width: 100%;

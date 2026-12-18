@@ -53,6 +53,11 @@ const common = {
       entryOnly: true,
     }),
   ],
+  // The single-file Theme Editor upload means one bundle; 300 KiB is the size we expect, so warn only beyond it.
+  performance: {
+    maxAssetSize: 300 * 1024,
+    maxEntrypointSize: 300 * 1024,
+  },
   externals: {
     react: "React",
     "react-dom": "ReactDOM",
