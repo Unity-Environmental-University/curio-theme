@@ -42,8 +42,6 @@ export const afterInit = (scaffoldClient) => {
                 scaffoldClient.courseData.currentItem = null;
                 let currentDiscussionUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/discussion_topics?per_page=100&i&search_term=" + scaffoldClient.getPageTitle();
                 scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem));
-
-                Promise.resolve(console.log("SaveCurrentModule: the page is not in any module"));
             }
         },
         saveCurrentItem: function (data) {/* save current item information - mainly design for discussion*/
@@ -119,7 +117,6 @@ export const afterInit = (scaffoldClient) => {
                     'maxConcurrent': scaffoldClient.maxConcurrent,
                     'minTime': scaffoldClient.minTime,
                 });
-                console.log("bottleneck is resolved!");
             }
             return Promise.resolve();
         }
@@ -270,8 +267,6 @@ export const afterInit = (scaffoldClient) => {
         if (scaffoldClient.maximumRequestCost === null || xcost > scaffoldClient.maximumRequestCost) {
             scaffoldClient.maximumRequestCost = xcost;
         }
-        const outstat = [Date.now().toString(), xremaining, xcost, res.url];
-        console.log(outstat.join('\t'));
     }
 
     scaffoldClient.extractLinks = function (hdr) {

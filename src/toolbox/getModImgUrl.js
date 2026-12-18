@@ -61,34 +61,4 @@ export const getModImgUrl = async function (filename, defaultImgUrl = DEFAULT_IM
         console.log('getModImgURL request failed' + error);
         throw defaultImgUrl;
     }
-
-    function console2(message) {
-        let console = document.getElementById("console2");
-        if ( courseId == "3829777") {
-            if (!console) {
-                console = createConsole();
-            }
-            console.innerHTML = message;
-        }
-
-        function createConsole() {
-            let targetNode = document.querySelector('.cbt-footer-container').parentNode;
-            let elem = document.createElement("div");
-            elem.id = "console2";
-            applyStyle(elem);
-            targetNode.insertBefore(elem, document.querySelector('.cbt-footer-container'));
-            return elem;
-        }
-
-        function applyStyle(elem) {
-            elem.style.position = "fixed";
-            elem.style.top = "0";
-            elem.style.left = "0";
-            elem.style.width = "100vw";
-            elem.style.height = "100vh";
-            elem.style.background = "rgba(255,255,255,0.3)";
-            elem.style.color = "#000";
-            elem.style.zIndex = "2000";
-        }
-    }
 };

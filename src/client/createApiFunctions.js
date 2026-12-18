@@ -2,7 +2,6 @@ import {getNavHtml} from "../toolbox/getNavHtml.js";
 import {getHomeCardsAsync, refreshHomeCards} from "../homeCards/getHomeCardsAsync.js";
 
 export const createApiFunctions = function (scaffoldClient) {
-    console.log("bottleneck is setup -  starting API calls");
     const {
         options,
         courseData,
