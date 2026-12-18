@@ -4,7 +4,6 @@ import fs from "fs";
 import { execSync } from "child_process";
 import { fileURLToPath } from "url";
 import webpack from "webpack";
-import NodePolyfillPlugin from "node-polyfill-webpack-plugin";
 import TerserPlugin from "terser-webpack-plugin";
 
 // Emulate CommonJS __dirname
@@ -34,7 +33,7 @@ const common = {
         use: {
           loader: "babel-loader",
           options: {
-            presets: ["@babel/preset-env", "@babel/preset-react"],
+            presets: ["@babel/preset-env"],
           },
         },
       },
@@ -47,7 +46,6 @@ const common = {
     },
   },
   plugins: [
-    new NodePolyfillPlugin(),
     // Stamp every bundle with the package version + commit so a deployed file can be traced to git.
     new webpack.BannerPlugin({
       banner: `/* curio-theme v${version} ${sha} */window.__curioThemeVersion=${JSON.stringify(`${version} ${sha}`)};`,
