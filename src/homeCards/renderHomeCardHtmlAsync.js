@@ -4,12 +4,15 @@ import {DEFAULT_HOME_TILE} from "../config.js";
 
 
 export async function renderHomeCardHtmlAsync(mod, defaultImage = DEFAULT_HOME_TILE) {
+    const imgUrl = await getHometileImageForMod(mod, defaultImage);
+    return renderHomeCardHtml(mod, imgUrl);
+}
+
+export function renderHomeCardHtml(mod, imgUrl) {
     const firstItem = mod.items.find(item => item.type !== "SubHeader");
     const name = mod.name ? mod.name : "";
 
     const modUrl = getModUrl(mod, firstItem);
-    const imgUrl = await getHometileImageForMod(mod, defaultImage);
-
 
     let completedItems = mod.items.filter(
         item => item.type !== "SubHeader" && item.hasOwnProperty("completion_requirement") && item.completion_requirement.completed === true
@@ -22,12 +25,16 @@ export async function renderHomeCardHtmlAsync(mod, defaultImage = DEFAULT_HOME_T
 
     const moduleClassNames = getModuleClassNames(mod);
 
-    html += `<a class="${moduleClassNames}" title="${name}" href="${modUrl}">`;
+    html += `<a class="${moduleClassNames}" data-cbt-mod-key="${mod.id ?? mod.position ?? name}" title="${name}" href="${modUrl}">`;
     if (imgUrl) {
+        // Static (already-resolved) image: show it straight away.
         html += `
             <div class="cbt-module-card-img">
-                <img src="${imgUrl}" alt="module card image" />
+                <img src="${imgUrl}" class="cbt-img-loaded" alt="module card image" />
             </div>`.trim();
+    } else {
+        // Image still being looked up: reserve the slot with a skeleton, no placeholder picture.
+        html += '<div class="cbt-module-card-img cbt-img-pending"></div>';
     }
 
     html += '<div class="cbt-module-info"><div class="cbt-module-details">';
