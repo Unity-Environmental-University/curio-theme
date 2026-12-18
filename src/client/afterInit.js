@@ -1,5 +1,12 @@
 import {TASKS_SCOPE, mergeMarkData, parseStoredValue} from "../toolbox/markableDiscussionStore.js";
 import {createApiFunctions} from "./createApiFunctions.js";
+import Bottleneck from "bottleneck/light.js";
+
+// Bottleneck ships in the bundle, so API preloads never wait on a third-party script download.
+// Other modules (and the builder) still check for the global, so expose it.
+if (typeof globalThis.Bottleneck === 'undefined') {
+    globalThis.Bottleneck = Bottleneck;
+}
 
 export const afterInit = (scaffoldClient) => {
     /** Variables configuration */
@@ -42,8 +49,6 @@ export const afterInit = (scaffoldClient) => {
                 scaffoldClient.courseData.currentItem = null;
                 let currentDiscussionUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/discussion_topics?per_page=100&i&search_term=" + scaffoldClient.getPageTitle();
                 scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem));
-
-                Promise.resolve(console.log("SaveCurrentModule: the page is not in any module"));
             }
         },
         saveCurrentItem: function (data) {/* save current item information - mainly design for discussion*/
@@ -109,41 +114,14 @@ export const afterInit = (scaffoldClient) => {
     scaffoldClient.minimumRateRemaining = null;
     scaffoldClient.maximumRequestCost = null;
 
-    // Shared across calls so concurrent callers never inject a second script.
-    let bottleneckLoadPromise = null;
-
     scaffoldClient.initBottleneck = function () {
-        if (typeof Bottleneck !== 'undefined') {
-            if (!scaffoldClient.limiter) {
-                scaffoldClient.limiter = new Bottleneck({
-                    'maxConcurrent': scaffoldClient.maxConcurrent,
-                    'minTime': scaffoldClient.minTime,
-                });
-                console.log("bottleneck is resolved!");
-            }
-            return Promise.resolve();
-        }
-
-        if (!bottleneckLoadPromise) {
-            bottleneckLoadPromise = new Promise(function (res, rej) {
-                const script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/bottleneck@2/light.min.js';
-                script.onload = function () {
-                    res();
-                };
-                script.onerror = function () {
-                    // allow a later call to retry
-                    bottleneckLoadPromise = null;
-                    script.remove();
-                    rej(new Error('Failed to load Bottleneck from ' + script.src));
-                };
-                document.head.appendChild(script);
+        if (!scaffoldClient.limiter) {
+            scaffoldClient.limiter = new Bottleneck({
+                'maxConcurrent': scaffoldClient.maxConcurrent,
+                'minTime': scaffoldClient.minTime,
             });
         }
-
-        return bottleneckLoadPromise.then(function () {
-            return scaffoldClient.initBottleneck();
-        });
+        return Promise.resolve();
     }
 
     // set up bottleneck for API calls
@@ -156,13 +134,18 @@ export const afterInit = (scaffoldClient) => {
             let taskMarksUrl = "/api/v1/users/self/custom_data/" + TASKS_SCOPE + "?ns=cbt_discussion_" + scaffoldClient.getCourseID();
             scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(taskMarksUrl, scaffoldClient.courseData.saveTaskMarks));
 
-            // Get current module id
-            let currentModuleUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items&search_term=" + scaffoldClient.getPageTitle();
-            scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentModuleUrl, scaffoldClient.courseData.saveCurrentModule));
-
-            // get all modules and module items information
+            // One /modules request serves everything: the full list, and (off the home page) the current module/item.
             let moduleItemUrl = origin + "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items";
-            scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems));
+            // Exposed on its own so the home cards can render without waiting on the other preloads.
+            scaffoldClient.modulesReady = scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems);
+            scaffoldClient.preloadPromises.push(scaffoldClient.modulesReady);
+
+            // The home page has no module item matching its title, so there is nothing to find there.
+            if (!document.querySelector('.cbt-home-cards')) {
+                scaffoldClient.preloadPromises.push(scaffoldClient.modulesReady.then(function () {
+                    return scaffoldClient.courseData.saveCurrentModule(scaffoldClient.courseData.modules);
+                }));
+            }
         }
     }).catch(function (e) {
         console.error('Bottleneck failed to load; API preloads skipped:', e);
@@ -264,8 +247,6 @@ export const afterInit = (scaffoldClient) => {
         if (scaffoldClient.maximumRequestCost === null || xcost > scaffoldClient.maximumRequestCost) {
             scaffoldClient.maximumRequestCost = xcost;
         }
-        const outstat = [Date.now().toString(), xremaining, xcost, res.url];
-        console.log(outstat.join('\t'));
     }
 
     scaffoldClient.extractLinks = function (hdr) {

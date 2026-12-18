@@ -14,60 +14,114 @@
  * @throws {Error} - If there is an issue with generating or fetching module data (e.g., missing image URL), an error is logged.
  */
 
-import {renderHomeCardHtmlAsync} from "./renderHomeCardHtmlAsync.js";
+import {renderHomeCardHtml, EAGER_CARD_COUNT, CARD_IMG_WIDTH, CARD_IMG_HEIGHT} from "./renderHomeCardHtmlAsync.js";
+import {getHometileImageForMod} from "./getHometileImageForMod.js";
 import {filterBadgeClaimModules, filterBadgeEarnModules, sliceModulesOut} from "../toolbox/sliceModulesOut.js";
 import {DEFAULT_BADGE_HOME_TILE, DEFAULT_HOME_TILE} from "../config.js";
 
-export const getHomeCardsAsync = async function ({preloadPromises}, modules) {
-    if (typeof modules !== 'object' || modules.length === 0) {
+// Resolved tile image per module, so re-renders (e.g. when progress arrives) keep real images.
+const resolvedImages = new Map();
+const modKey = (mod) => mod.id ?? mod.position ?? mod.name;
+
+function renderCards(container, modules) {
+    const filterResults = sliceModulesOut(modules, {
+        claimMods: filterBadgeClaimModules,
+        earnMods: filterBadgeEarnModules
+    });
+    const weeklyMods = filterResults.remaining;
+    const {claimMods = [], earnMods = []} = filterResults.removed;
+
+    const ordered = [...weeklyMods, ...claimMods, ...earnMods];
+    const render = (mods) => mods.map(mod => renderHomeCardHtml(mod, resolvedImages.get(modKey(mod)), ordered.indexOf(mod)));
+
+    let html = `<div class="row ueu-weekly-modules">${render(weeklyMods).join('\n')}</div>\n`;
+    if (claimMods.length > 0) {
+        html += `<div class="row ueu-claim-badge-modules">${render(claimMods).join('\n')}</div>\n`;
+    }
+    if (earnMods.length > 0) {
+        html += `<div class="row ueu-earn-badge-modules">${render(earnMods).join('\n')}</div>\n`;
+    }
+    container.innerHTML = html;
+    container.dataset.cbtCardsRendered = "true";
+
+    return [
+        ...weeklyMods.map(mod => [mod, DEFAULT_HOME_TILE]),
+        ...claimMods.map(mod => [mod, DEFAULT_BADGE_HOME_TILE]),
+        ...earnMods.map(mod => [mod, DEFAULT_BADGE_HOME_TILE]),
+    ];
+}
+
+function showImage(container, mod, url) {
+    const cards = Array.from(container.querySelectorAll('.cbt-module-card'));
+    cards.forEach((card, index) => {
+        if (card.dataset.cbtModKey !== String(modKey(mod))) return;
+        const slot = card.querySelector('.cbt-module-card-img');
+        if (!slot) return;
+        let img = slot.querySelector('img');
+        if (!img) {
+            img = document.createElement('img');
+            img.alt = 'module card image';
+            img.width = CARD_IMG_WIDTH;
+            img.height = CARD_IMG_HEIGHT;
+            if (index < EAGER_CARD_COUNT) {
+                img.loading = 'eager';
+                img.fetchPriority = 'high';
+            } else {
+                img.loading = 'lazy';
+                img.decoding = 'async';
+            }
+            slot.appendChild(img);
+        }
+        const reveal = () => requestAnimationFrame(() => {
+            img.classList.add('cbt-img-loaded');
+            slot.classList.remove('cbt-img-pending');
+        });
+        img.addEventListener('load', reveal, {once: true});
+        img.addEventListener('error', reveal, {once: true});
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) reveal();
+    });
+}
+
+/**
+ * Renders the cards immediately with a skeleton image slot, then fades in the
+ * real tile image (or the default, if the module has none) once it has loaded. Does not wait on any other preload.
+ */
+export const getHomeCardsAsync = async function (scaffoldClient, modules) {
+    if (typeof modules !== 'object' || modules === null || modules.length === 0) {
         return Promise.resolve(false);
     }
 
     try {
-        await Promise.all(preloadPromises);
-
-        console.log("module items are all ready for you :)");
-        let moduleCardsContainer = document.querySelector('.cbt-home-cards');
-        let hasModuleCards = (container) => {
-            return !!container.querySelector('.cbt-module-card');
-        };
-
-        if (
-            modules &&
-            modules.length > 0
-            && !hasModuleCards(moduleCardsContainer)
-        ) {
-            // Loop and display all module items in the accordion
-
-            const filterResults = sliceModulesOut(modules, {
-                claimMods: filterBadgeClaimModules,
-                earnMods: filterBadgeEarnModules
-            });
-
-            const weeklyMods = filterResults.remaining;
-            const {claimMods, earnMods} = filterResults.removed;
-
-            const weeklyHtmlPromises = weeklyMods.map(mod => renderHomeCardHtmlAsync(mod, DEFAULT_HOME_TILE));
-            const claimPromises = claimMods?.map(mod => renderHomeCardHtmlAsync(mod, DEFAULT_BADGE_HOME_TILE)) ?? [];
-            const earnPromises = earnMods?.map(mod => renderHomeCardHtmlAsync(mod, DEFAULT_BADGE_HOME_TILE)) ?? [];
-
-            const weeklyHtmls = (await Promise.all(weeklyHtmlPromises));
-            const earnBadgeHtmls = (await Promise.all(earnPromises));
-            const claimBadgeHtmls = (await Promise.all(claimPromises));
-
-
-            let html = `<div class="row ueu-weekly-modules">${weeklyHtmls.join('\n')}</div>\n`;
-            if (claimBadgeHtmls.length > 0) {
-                html += `<div class="row ueu-claim-badge-modules">${claimBadgeHtmls.join('\n')}</div>\n`;
-            }
-            if (earnBadgeHtmls.length > 0) {
-                html += `<div class="row ueu-earn-badge-modules">${earnBadgeHtmls.join('\n')}</div>\n`;
-            }
-
-            moduleCardsContainer.innerHTML = html;
+        const container = document.querySelector('.cbt-home-cards');
+        if (!container || container.querySelector('.cbt-module-card')) {
+            return false;
         }
+
+        const entries = renderCards(container, modules);
+
+        entries.forEach(([mod, fallback]) => {
+            getHometileImageForMod(mod, fallback)
+                .catch(() => fallback)
+                .then(url => url || fallback)
+                .then(url => {
+                    resolvedImages.set(modKey(mod), url);
+                    showImage(container, mod, url);
+                });
+        });
+        return true;
     } catch (e) {
         console.log("getHomeCards error - " + e);
         throw(e);
     }
+}
+
+/** Re-renders already-drawn cards with updated module data (progress), keeping resolved images. */
+export const refreshHomeCards = function (modules) {
+    const container = document.querySelector('.cbt-home-cards');
+    if (!container || container.dataset.cbtCardsRendered !== "true" || !modules || modules.length === 0) {
+        return false;
+    }
+    renderCards(container, modules);
+    return true;
 }
