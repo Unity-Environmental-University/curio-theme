@@ -8,6 +8,7 @@ Source code for the Unity Environmental University Canvas LMS theme.
 
 - `build/ueu_canvas_theme_web.min.js`
 - `build/ueu_canvas_theme_mobile.min.js`
+- `build/ueu_canvas_theme_web.min.css` (`src/css/custom_web.css`, minified with clean-css; also run on its own with `npm run build:css`)
 
 Each bundle starts by setting `window.__curioThemeVersion` to `<version> <git sha>` (dev bundles also carry a
 `/* curio-theme v<version> <git sha> */` comment; the minifier strips it from the `.min.js` files). On a page
@@ -45,6 +46,7 @@ Theme Editor upload. Nothing is built or uploaded automatically.
    | --- | --- |
    | JS | `build/ueu_canvas_theme_web.min.js` |
    | Mobile JS | `build/ueu_canvas_theme_mobile.min.js` |
+   | CSS | `build/ueu_canvas_theme_web.min.css` |
 
 4. Save the Theme as "Unity [DE/CE] Theme Candidate [Date]"
 5. Test the theme in theme editor, making sure nothing breaks

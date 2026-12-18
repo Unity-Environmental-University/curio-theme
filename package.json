@@ -7,6 +7,7 @@
     "@types/jest": "^29.5.14",
     "babel-jest": "^29.7.0",
     "babel-loader": "^9.2.1",
+    "clean-css-cli": "^5.6.3",
     "eslint-plugin-jest": "^28.10.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
@@ -17,7 +18,8 @@
   "scripts": {
     "test": "jest",
     "watch": "webpack w --env dev",
-    "build": "webpack",
-    "build:dev": "webpack --env dev"
+    "build": "webpack && npm run build:css",
+    "build:dev": "webpack --env dev",
+    "build:css": "cleancss -o build/ueu_canvas_theme_web.min.css src/css/custom_web.css"
   }
 }
