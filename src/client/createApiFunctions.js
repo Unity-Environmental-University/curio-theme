@@ -83,7 +83,7 @@ export const createApiFunctions = function (scaffoldClient) {
                 await getHomeCardsAsync(scaffoldClient, courseData.modules);
             }
 
-            if (document.querySelector(".cbt-course-progress")) {
+            if (courseData.modules?.length && document.querySelector(".cbt-course-progress")) {
                 getContinueItem().then(function (item) {
                     setCourseProgressBlock(item);
                 });

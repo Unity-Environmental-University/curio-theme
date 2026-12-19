@@ -24,8 +24,7 @@ export const afterInit = (scaffoldClient) => {
         saveCurrentModule: function (data) {/* save the module information for current page */
             if (typeof data !== 'object' || data.length === 0) {
                 let currentDiscussionUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/discussion_topics?per_page=100&i&search_term=" + scaffoldClient.getPageTitle();
-                scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem));
-                return Promise.resolve(false);
+                return scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem);
             }
             var modules = [];
             for (let module of data) { 
@@ -41,9 +40,7 @@ export const afterInit = (scaffoldClient) => {
             } else {
                 scaffoldClient.courseData.currentItem = null;
                 let currentDiscussionUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/discussion_topics?per_page=100&i&search_term=" + scaffoldClient.getPageTitle();
-                scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem));
-
-                Promise.resolve(console.log("SaveCurrentModule: the page is not in any module"));
+                return scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem);
             }
         },
         saveCurrentItem: function (data) {/* save current item information - mainly design for discussion*/
