@@ -62,8 +62,7 @@ export const createScaffoldClientMobile = (scaffoldClient) => {
                 saveCurrentModule: function (data) {/* save the module information for current page */
                     if (typeof data !== 'object' || data.length === 0) {
                         let currentDiscussionUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/discussion_topics?per_page=100&i&search_term=" + scaffoldClient.getPageTitle();
-                        scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem));
-                        return Promise.resolve(false);
+                        return scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem);
                     }
                     var modules = [];
                     for (let module of data) {
@@ -81,9 +80,7 @@ export const createScaffoldClientMobile = (scaffoldClient) => {
                         scaffoldClient.courseData.currentItem = null;
 
                         let currentDiscussionUrl = "/api/v1/courses/" + scaffoldClient.getCourseID() + "/discussion_topics?per_page=100&i&search_term=" + scaffoldClient.getPageTitle();
-                        scaffoldClient.preloadPromises.push(scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem));
-
-                        return Promise.resolve(console.log("SaveCurrentModule: the page is not in any module"));
+                        return scaffoldClient.fetchResults(currentDiscussionUrl, scaffoldClient.courseData.saveCurrentItem);
                     }
                 },
                 saveCurrentItem: function (data) {/* save current item information - mainly design for discussion*/
@@ -409,7 +406,7 @@ export const createScaffoldClientMobile = (scaffoldClient) => {
                     if (document.querySelector(".cbt-home-cards")) {
                         await scaffoldClient.getHomeCardsAsync(scaffoldClient, scaffoldClient.courseData.modules); // custom based on the template
                     }
-                    if (document.querySelector(".cbt-course-progress")) {
+                    if (scaffoldClient.courseData.modules?.length && document.querySelector(".cbt-course-progress")) {
                         scaffoldClient.getContinueItem().then(function (item) {
                             scaffoldClient.setCourseProgressBlock(item);
                         });
@@ -943,10 +940,8 @@ export const createScaffoldClientMobile = (scaffoldClient) => {
     scaffoldClient.getContinueItem = async function (course_id) {
         return new Promise(function (continueRes, continueRej) {
             /* Circular progress bar */
-            if (!scaffoldClient.courseData || !scaffoldClient.courseData.modules || scaffoldClient.courseData.modules == 0) {
-                //console.log('cannot find course Data :(');
-                let moduleItemUrl = origin + "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items";
-                scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems);
+            if (!scaffoldClient.courseData?.modules?.length) {
+                continueRes(null);
             } else {
                 var publishedModules = scaffoldClient.courseData.modules.filter((m) => {
                     return (typeof m.published === 'undefined' || m.published === true) && m.state != 'completed'
@@ -1257,10 +1252,8 @@ export const createScaffoldClientMobile = (scaffoldClient) => {
     scaffoldClient.getModItemsProgress = async function (discussion) {
         return new Promise(function (incompleteRes, incompleteRej) {
             /* Circular progress bar */
-            if (!scaffoldClient.courseData || !scaffoldClient.courseData.modules || scaffoldClient.courseData.modules == 0) {
-                //console.log('cannot find course Data :(');
-                let moduleItemUrl = origin + "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items";
-                scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems);
+            if (!scaffoldClient.courseData?.modules?.length) {
+                incompleteRes([]);
             } else {
                 var publishedModules = scaffoldClient.courseData.modules.filter((m) => {
                     return (typeof m.published === 'undefined' || m.published === true)

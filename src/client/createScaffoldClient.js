@@ -477,10 +477,8 @@ export const createScaffoldClient = function (scaffoldClient, $) {
     scaffoldClient.getContinueItem = async function (course_id) {
         return new Promise(function (continueRes, continueRej) {
             /* Circular progress bar */
-            if (!scaffoldClient.courseData || !scaffoldClient.courseData.modules || scaffoldClient.courseData.modules == 0) {
-                //console.log('cannot find course Data :(');
-                let moduleItemUrl = origin + "/api/v1/courses/" + scaffoldClient.getCourseID() + "/modules?per_page=100&include[]=items";
-                scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems);
+            if (!scaffoldClient.courseData?.modules?.length) {
+                continueRes(null);
             } else {
                 var publishedModules = scaffoldClient.courseData.modules.filter((m) => {
                     return (typeof m.published === 'undefined' || m.published === true) && m.state != 'completed'
@@ -797,10 +795,8 @@ export const createScaffoldClient = function (scaffoldClient, $) {
     scaffoldClient.getModItemsProgress = async function (discussion) {
         return new Promise(function (incompleteRes, incompleteRej) {
             /* Circular progress bar */
-            if (!scaffoldClient.courseData || !scaffoldClient.courseData.modules || scaffoldClient.courseData.modules == 0) {
-                //console.log('cannot find course Data :(');
-                let moduleItemUrl = origin + "/api/v1/courses/" + getCourseId() + "/modules?per_page=100&include[]=items";
-                scaffoldClient.fetchResults(moduleItemUrl, scaffoldClient.courseData.saveModuleItems);
+            if (!scaffoldClient.courseData?.modules?.length) {
+                incompleteRes([]);
             } else {
                 var publishedModules = scaffoldClient.courseData.modules.filter((m) => {
                     return (typeof m.published === 'undefined' || m.published === true)
