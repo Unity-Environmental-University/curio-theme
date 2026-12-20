@@ -20,10 +20,19 @@ export const afterInit = (scaffoldClient) => {
         taskMarks: {},
         currentModule: {},
         modules: [],
-        saveModuleItems: function (data) {/* save all the module items information */
+        saveModuleItems: async function (data) {/* save all the module items information */
             if (typeof data !== 'object' || data.length === 0) {
                 return Promise.resolve(false);
             }
+            await Promise.all(data.map(async module => {
+                if (Array.isArray(module.items)) return;
+                module.items = [];
+                if (module.items_url) {
+                    await scaffoldClient.fetchResults(module.items_url, items => {
+                        if (Array.isArray(items)) module.items.push(...items);
+                    });
+                }
+            }));
             let tester = scaffoldClient.courseData.modules.find((d) => data[0].id === d.id);
             if (!tester) scaffoldClient.courseData.modules = scaffoldClient.courseData.modules.concat(Array.from(data));
             return Promise.resolve();
@@ -36,8 +45,8 @@ export const afterInit = (scaffoldClient) => {
             }
             var modules = [];
             for (let module of data) { 
-                if (Array.from(module.items).find(item => item.title.trim() === scaffoldClient.getPageTitle().trim())) {
-                    scaffoldClient.courseData.currentItem = Array.from(module.items).find(item => item.title.trim() === scaffoldClient.getPageTitle().trim());
+                if (Array.from(module.items ?? []).find(item => item.title.trim() === scaffoldClient.getPageTitle().trim())) {
+                    scaffoldClient.courseData.currentItem = Array.from(module.items ?? []).find(item => item.title.trim() === scaffoldClient.getPageTitle().trim());
                     modules.push(module);
                 }
             }
