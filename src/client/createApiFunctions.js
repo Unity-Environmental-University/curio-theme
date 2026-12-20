@@ -95,7 +95,7 @@ export const createApiFunctions = function (scaffoldClient) {
                 }
             }
 
-            if (document.querySelector(".cbt-course-progress")) {
+            if (courseData.modules?.length && document.querySelector(".cbt-course-progress")) {
                 getContinueItem().then(function (item) {
                     setCourseProgressBlock(item);
                 });
