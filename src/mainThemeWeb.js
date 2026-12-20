@@ -81,8 +81,8 @@ const builderInit = async () => {
 // });
 document.addEventListener("DOMContentLoaded", async function () {
   //if (window['ScaffoldClient'] !== undefined) {
-  console.log("clientinit");
-  await builderInit();
+  // The client doesn't use the editor, so don't make it wait for TinyMCE (which only exists on edit pages).
+  builderInit().catch((e) => console.error("Scaffold builder editor setup failed:", e));
   await ScaffoldClient.init({ scaffoldBuilder: ScaffoldBuilder });
   console.log("clientonload");
   ScaffoldClient.onPageLoad();

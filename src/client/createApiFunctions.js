@@ -1,8 +1,7 @@
 import {getNavHtml} from "../toolbox/getNavHtml.js";
-import {getHomeCardsAsync} from "../homeCards/getHomeCardsAsync.js";
+import {getHomeCardsAsync, refreshHomeCards} from "../homeCards/getHomeCardsAsync.js";
 
 export const createApiFunctions = function (scaffoldClient) {
-    console.log("bottleneck is setup -  starting API calls");
     const {
         options,
         courseData,
@@ -22,6 +21,16 @@ export const createApiFunctions = function (scaffoldClient) {
         setAnnouncementsButton,
         getCarousels,
     } = scaffoldClient;
+
+    // Draw the home cards as soon as the module list is in; images and progress follow.
+    if (document.querySelector(".cbt-home-cards") && options.scaffoldBuilder && scaffoldClient.modulesReady) {
+        scaffoldClient.modulesReady.then(function () {
+            const published = courseData.modules.filter(m => typeof m.published === 'undefined' || m.published === true);
+            return getHomeCardsAsync(scaffoldClient, published);
+        }).catch(function (err) {
+            console.error("ERROR RENDERING HOME CARDS", err);
+        });
+    }
 
     Promise.all(preloadPromises).then(async function (key) {
         try{
@@ -80,10 +89,13 @@ export const createApiFunctions = function (scaffoldClient) {
             // all progress items should consider discussions
             if (document.querySelector(".cbt-home-cards")) {
                 if (!options.scaffoldBuilder) throw new Error("Scaffold builder unset");
-                await getHomeCardsAsync(scaffoldClient, courseData.modules);
+                // Normally already drawn; this adds progress. Fallback draws them if the early render didn't.
+                if (!refreshHomeCards(courseData.modules)) {
+                    await getHomeCardsAsync(scaffoldClient, courseData.modules);
+                }
             }
 
-            if (document.querySelector(".cbt-course-progress")) {
+            if (courseData.modules?.length && document.querySelector(".cbt-course-progress")) {
                 getContinueItem().then(function (item) {
                     setCourseProgressBlock(item);
                 });
